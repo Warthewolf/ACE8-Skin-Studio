@@ -105,16 +105,25 @@ func sameObj(sc *Schema, a, b *Obj) bool {
 
 // gameLists are the game's own skin rows and unlock rules, as they are before any other mod's list
 // is taken in. A mod's row or rule with the key or id of one of them is a change to the game's;
-// anything else is new, also when a mod taken in earlier added one with the same key or id.
+// anything else is new, also when a mod taken in earlier added one with the same key or id. The
+// season skin tables' rows are the game's too: a mod that copied one into its DT_Skin has not
+// made a new skin (seasonal marks those, which DT_Skin cannot change: the game reads the season
+// table after it).
 type gameLists struct {
-	rows    map[string]*Obj
-	entries map[int64]*Obj
+	rows     map[string]*Obj
+	entries  map[int64]*Obj
+	seasonal map[string]bool
 }
 
 func gameListsOf(st *SkinTable, ut *UnlockTable) gameLists {
-	g := gameLists{rows: map[string]*Obj{}, entries: map[int64]*Obj{}}
+	g := gameLists{rows: map[string]*Obj{}, entries: map[int64]*Obj{}, seasonal: map[string]bool{}}
+	for _, r := range st.Extra {
+		g.rows[r.Key] = r.Obj.Clone()
+		g.seasonal[r.Key] = true
+	}
 	for _, r := range st.Rows {
 		g.rows[r.Key] = r.Obj.Clone()
+		delete(g.seasonal, r.Key)
 	}
 	for _, e := range ut.Entries() {
 		g.entries[e.Int("ID")] = e.Clone()
@@ -330,7 +339,7 @@ func adoptRows(j *Job, sc *Schema, st *SkinTable, ut *UnlockTable, am *AdoptedMo
 	if fst != nil {
 		for _, r := range fst.Rows {
 			if g, ok := ad.game.rows[r.Key]; ok {
-				if !sameObj(sc, r.Obj, g) {
+				if !ad.game.seasonal[r.Key] && !sameObj(sc, r.Obj, g) {
 					for i := range st.Rows {
 						if st.Rows[i].Key == r.Key {
 							st.Rows[i] = SkinRow{Key: r.Key, Obj: r.Obj.Clone()}

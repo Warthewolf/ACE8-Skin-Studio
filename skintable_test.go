@@ -144,14 +144,16 @@ func fakeSlotMod(key string, unlock string) InstalledSlotMod {
 
 func TestUnlockIDsNeverReused(t *testing.T) {
 	st, ut := loadGameTables(t)
+	// 1400588 before the Season 2 update (December 2026), which added the Su-30SM's rules up to 1400602
 	last := ut.lastLowID()
-	if last != 1400588 {
+	if last < 1400588 || last >= oldUnlockStart-unlockRoom {
 		t.Fatalf("the game's last unlock id is %d", last)
 	}
+	first := last + unlockRoom + 1
 	a := fakeSlotMod("Alpha_abcde", UnlockAlways)
 	placed, assign, refs := assignNumbers(st, ut, []InstalledSlotMod{a}, SkinListState{})
 	// the first new skin gets an id after the game's, with room for a game update's
-	if len(assign) != 1 || assign[0].UnlockID != 1400689 || assign[0].UnlockID2 != 0 {
+	if len(assign) != 1 || assign[0].UnlockID != first || assign[0].UnlockID2 != 0 {
 		t.Fatalf("assign %+v", assign)
 	}
 	if err := addSlotRows(builtinSchema, st, ut, placed, refs); err != nil {
@@ -169,7 +171,7 @@ func TestUnlockIDsNeverReused(t *testing.T) {
 	if strings.Join(rules, ",") != "CompleteLevel MissionId:AllBase,Mode:Campaign" {
 		t.Fatalf("rules %v", rules)
 	}
-	if es := ut.Entries(); es[len(es)-1].Int("ID") != 1400689 {
+	if es := ut.Entries(); es[len(es)-1].Int("ID") != first {
 		t.Fatal("the new rule is not last")
 	}
 	// Alpha is removed and Bravo arrives: Bravo must not get Alpha's id
@@ -177,7 +179,7 @@ func TestUnlockIDsNeverReused(t *testing.T) {
 	b := fakeSlotMod("Bravo_abcde", UnlockMission)
 	old := SkinListState{Assign: assign, Retired: []int64{assign[0].UnlockID}}
 	_, assign2, _ := assignNumbers(st2, ut2, []InstalledSlotMod{b}, old)
-	if assign2[0].UnlockID != 1400690 {
+	if assign2[0].UnlockID != first+1 {
 		t.Fatalf("reused or skipped: %+v after %+v", assign2, assign)
 	}
 	// and Alpha keeps its id when it comes back
@@ -194,7 +196,7 @@ func TestUnlockIDsNeverReused(t *testing.T) {
 	older := SkinListState{Assign: []SlotAssign{{Mod: "Alpha_abcde", Slot: "s1", Aircraft: 21, Number: 603, UnlockID: 1401000, UnlockID2: 1401001}},
 		Retired: []int64{1401000, 1401001}, Foreign: experimentIDs}
 	_, assign4, _ := assignNumbers(st4, ut4, []InstalledSlotMod{a}, older)
-	if assign4[0].UnlockID != 1400689 || assign4[0].Number != 603 {
+	if assign4[0].UnlockID != first || assign4[0].Number != 603 {
 		t.Fatalf("old skin: %+v", assign4)
 	}
 }

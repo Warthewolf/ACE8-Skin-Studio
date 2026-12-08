@@ -64,10 +64,13 @@ func listProjects(s Settings) []*ModManifest {
 	return out
 }
 
-var reVehicleNumber = regexp.MustCompile(`^[A-Za-z]+0*([0-9]+)_[A-Za-z0-9]+$`)
+// reVehicleNumber reads the number in a vehicle's name: PP0021_su57 -> 21. Names may have more
+// parts after the model (PP0037_su30sm_L001, PP0013_a06e_ms15).
+var reVehicleNumber = regexp.MustCompile(`^[A-Za-z]+0*([0-9]+)(?:_[A-Za-z0-9]+)+$`)
 
 // vehicleOfTexture works out the aircraft from a texture's game path:
 // /Game/Vehicles/Aircraft/PP/PP0021_su57/Textures/001/T_X -> PP0021_su57, 21, "001".
+// The number is the one in the vehicle's name; skinAircraft gives the one the skin list uses.
 func vehicleOfTexture(pkg string) (vehicle string, aircraft int, folder string, err error) {
 	i := strings.Index(pkg, "/Textures/")
 	if i < 0 {
@@ -88,20 +91,32 @@ func vehicleOfTexture(pkg string) (vehicle string, aircraft int, folder string, 
 
 // skinAircraft is the aircraft number the skin list uses for a vehicle. It is
 // usually the number in the vehicle's name (PP0022_f16c -> 22), but some
-// aircraft are listed under another one (PP0038_adfx02 -> 138), so when the
-// list has no skins under the name's number, the number is taken from the
-// rows whose material is in the vehicle's own folder.
+// aircraft are listed under another one (PP0038_adfx02 -> 138, and the Season 2
+// PP0037_su30sm_L001 -> 137), and versions of an aircraft with a name of their own
+// may be listed apart from it. So the number is taken from the rows whose material
+// is in the vehicle's own folder: the name's number when those rows use it, else
+// the number most of them use. With no such rows it is the name's number.
 func skinAircraft(st *SkinTable, vehicle string, aircraft int) int {
-	if st == nil || len(st.UsedSlots(aircraft)) > 0 {
+	if st == nil {
 		return aircraft
 	}
 	key := "/" + vehicle + "/"
-	for _, r := range st.Rows {
+	count := map[int]int{}
+	for _, r := range st.AllRows() {
 		if id := r.SkinID(); id > 0 && strings.Contains(r.Material(), key) {
-			return aircraftOf(id)
+			count[aircraftOf(id)]++
 		}
 	}
-	return aircraft
+	if len(count) == 0 || count[aircraft] > 0 {
+		return aircraft
+	}
+	best, most := aircraft, 0
+	for a, n := range count {
+		if n > most || n == most && a < best {
+			best, most = a, n
+		}
+	}
+	return best
 }
 
 func folderNumber(folder string) int {

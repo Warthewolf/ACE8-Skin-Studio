@@ -180,7 +180,7 @@ func doSkinReport(j *Job, s Settings) (*skinReport, error) {
 	}
 
 	groups := map[[3]string]*reportGroup{}
-	for _, r := range st.Rows {
+	for _, r := range st.AllRows() { // DT_Skin and the season skin tables
 		id := r.SkinID()
 		if isModSkin(id, nil) {
 			continue // the game's own rows only

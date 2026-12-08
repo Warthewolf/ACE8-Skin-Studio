@@ -695,7 +695,7 @@ func readGameIDs(j *Job, s Settings) gameIDs {
 	var g gameIDs
 	if st, ut, err := loadBaseTables(j, s); err == nil {
 		g.Skins, g.SkinRules = map[int64]bool{}, ut.UsedIDs()
-		for _, r := range st.Rows {
+		for _, r := range st.AllRows() { // the season tables' skins are the game's too
 			g.Skins[r.SkinID()] = true
 		}
 	} else {

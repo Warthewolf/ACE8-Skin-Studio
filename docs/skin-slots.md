@@ -18,6 +18,7 @@ The mod key is the mod's name plus `_` and five random letters (letters, so the 
 
 The game knows its skins from **one** skin list (`DT_Skin`) and **one** unlock list (`DA_Unlock_Skin`). Only one copy of each can be in effect, so the program builds a single merged copy — the **skin list mod**, `zz_SkinStudio_SkinList` — from the game's own lists plus every installed slot mod. It is rebuilt whenever a skin mod is built, installed, imported or taken out (and from the Skin slots screen).
 
+- **Season tables:** since the Season 2 update the game reads its skins through a composite table (`CDT_Skin`) made of `DT_Skin` and one table per season. The skin list mod still carries `DT_Skin` only; the season tables are read, never written (`seasons.go`). Their skins can be started from, their numbers are never given out, and the files they use are never written over. Another tool's skin list that carries a season row has not added a skin.
 - **Numbers:** new skins get numbers from **601 to 999**. A skin keeps its number once it has one; a skin that arrives wanting a number already taken gets the next free one. Assignments are kept in `skin-list.json` next to the skin list mod.
 - **Rows:** each new skin's row is a copy of the row of the game skin it was based on (its template), with a new id, text keys, sort number and its own material and icon.
 - **Unlocks:** each new skin gets an unlock rule like the game's first skins (finishing a campaign mission).
