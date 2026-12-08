@@ -350,6 +350,9 @@ After a game update
 - The program fetches the game's skin list again by itself, and the Skin
   slots screen asks you to rebuild the shared skin list. Do that before
   playing, so the game's own new skins are kept.
+- Skins added by a season (Season 2 and later) are in a list of their own,
+  which the program reads too: new skins can be based on them, and they
+  keep their numbers. The Su-30SM, added in Season 2, can have new skins.
 - If the update changed how the skin list is stored, building stops with a
   message saying so. A newer mappings file (.usmap, made with UE4SS) set in
   Settings then lets it read the new layout.

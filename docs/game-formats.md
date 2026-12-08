@@ -36,7 +36,10 @@ Some aircraft (the Ladon) keep each skin texture as an **ordinary texture** (`vt
 
 - `/Game/Datatables/Information/DT_Skin` — one row per skin (`LiveSkinDataTable`): skin id, aircraft and skin string ids, the skin's material (`DecalMaterialRef`), category, emblem permissions (`EmblemProhibition_…` for front, wings, tails, left and right), banner and menu icon, name and description text keys, sort number, DLC id.
 - `/Game/Unlock/DA_Unlock_Skin` — "when this happens, unlock that skin" entries.
+- `/Game/Datatables/Information/CDT_Skin` (since the Season 2 update, December 2026) — a composite table the game reads its skins through. Its parent tables are `DT_Skin` and one table per season, `/Game/SeasonData/Season0002/Datatables/Information/DT_Skin_Season0002` (same row layout). A composite takes its rows from its parents when it loads, so a mod's `DT_Skin` still reaches the game; a later parent's row wins over an earlier one with the same key. The program writes `DT_Skin` only and reads the season tables (`seasons.go`): it finds the season tables by the names in `CDT_Skin`'s package.
 - Skin ids: `aircraft × 1 000 000 + skin × 1000 + 1` (Su-57 skin 101 is `21101001`); row keys are `I_EM_<id>`.
+- The aircraft number is usually the one in the vehicle's name, but not always: the ADF-X02 (`PP0038_adfx02`) is aircraft 138, and the Su-30SM added in Season 2 (`PP0037_su30sm_L001`, all its skins in the season table) is aircraft 137. The program takes the number from the rows whose material is in the vehicle's own folder (`skinAircraft`).
+- Some Season 2 skins (F-22A, F-16C and F/A-18E 112 to 117, for example) have a material of their own but no textures of their own: they use another skin's textures.
 - Each skin's material is `…/<aircraft>/Materials/<number>/MI_<aircraft>_<number>_Decal`; its icon `/Game/UI/Texture/Icon/Skin/T_UI_Icon_Skin_<plane>_<number>`.
 
 Emblems use the same pair of files (`DT_Emblem`, `DA_Unlock_Emblem`); emblem pictures are in `/Game/Emblem/tga/` (the decal, 512 × 512) and `/Game/Emblem/png/` (menu icons of 64, 128, 180 and 1024).

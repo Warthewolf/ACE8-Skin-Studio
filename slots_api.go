@@ -503,6 +503,7 @@ func templateIcon(j *Job, s Settings, skinDir, number string) (string, error) {
 		if st, err = LoadSkinTable(gameFile(s.baseDir(), s.Project, skinTablePath), activeSchema(s)); err != nil {
 			return "", err
 		}
+		addSeasonRows(nil, s, st, recordedSeasonTables(s))
 	}
 	aircraft = skinAircraft(st, vehicle, aircraft)
 	row := st.Find(skinIDOf(aircraft, n))

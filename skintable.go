@@ -3,6 +3,11 @@ package main
 // The two game files that make a skin exist and be unlocked:
 //   /Game/Datatables/Information/DT_Skin   one row per skin (LiveSkinDataTable)
 //   /Game/Unlock/DA_Unlock_Skin            "when this happens, unlock that skin" entries
+// Since the Season 2 update (December 2026) the game reads its skins through a composite table,
+// /Game/Datatables/Information/CDT_Skin, made of DT_Skin and one table per season
+// (/Game/SeasonData/Season0002/Datatables/Information/DT_Skin_Season0002, ...). New skins still go
+// into DT_Skin, which the composite takes its first rows from; the season tables are only read
+// (see seasons.go), so their skins can be started from and their numbers are never given out.
 // Emblems have the same pair (DT_Emblem and DA_Unlock_Emblem, see emblems.go), read with the same
 // code. All are read completely and written back; reading and writing an unchanged file must give
 // the same bytes, which is checked every time, so a game update that changes the layout is caught
@@ -46,6 +51,17 @@ type SkinTable struct {
 	sc     *Schema
 	prefix []byte // the table object's own data before the row count
 	Rows   []SkinRow
+	// Extra are the rows of the game's other skin tables (the season tables), in the order the
+	// game reads them. They are never written; Find, UsedSlots and SortBase look at them too.
+	Extra []SkinRow
+}
+
+// AllRows are the table's own rows and then the read-only rows of the other skin tables.
+func (t *SkinTable) AllRows() []SkinRow {
+	if len(t.Extra) == 0 {
+		return t.Rows
+	}
+	return append(append(make([]SkinRow, 0, len(t.Rows)+len(t.Extra)), t.Rows...), t.Extra...)
 }
 
 func readSkinTable(p *Package, sc *Schema) (*SkinTable, error) {
@@ -122,12 +138,17 @@ func readTableData(names []string, data []byte, sc *Schema, rowStruct, what stri
 }
 
 func LoadSkinTable(base string, sc *Schema) (*SkinTable, error) {
+	return loadSkinTableAt(base, skinTablePath, sc)
+}
+
+// loadSkinTableAt reads a skin table (DT_Skin, or a season's) from its files, checking it is gamePath.
+func loadSkinTableAt(base, gamePath string, sc *Schema) (*SkinTable, error) {
 	p, err := LoadPackage(base)
 	if err != nil {
 		return nil, err
 	}
-	if p.Name != skinTablePath {
-		return nil, fmt.Errorf("%s is not the skin list", p.Name)
+	if p.Name != gamePath {
+		return nil, fmt.Errorf("%s is not %s", p.Name, gamePath)
 	}
 	return readSkinTable(p, sc)
 }
@@ -164,8 +185,14 @@ func (t *SkinTable) Write() ([]byte, []byte, error) {
 	return t.pkg.Write(PackageEdit{Names: nt.Names, AddedForExports: len(nt.Added), Exports: [][]byte{data}})
 }
 
-// Find returns the row with a skin id, or nil.
+// Find returns the row with a skin id, or nil. A season table's row comes first: the game reads
+// the season tables after DT_Skin, so a row it has for the same skin is the one the game uses.
 func (t *SkinTable) Find(id int64) *SkinRow {
+	for i := len(t.Extra) - 1; i >= 0; i-- {
+		if t.Extra[i].SkinID() == id {
+			return &t.Extra[i]
+		}
+	}
 	for i := range t.Rows {
 		if t.Rows[i].SkinID() == id {
 			return &t.Rows[i]
@@ -174,10 +201,10 @@ func (t *SkinTable) Find(id int64) *SkinRow {
 	return nil
 }
 
-// UsedSlots lists the skin numbers an aircraft already has.
+// UsedSlots lists the skin numbers an aircraft already has, in every skin table of the game.
 func (t *SkinTable) UsedSlots(aircraft int) map[int]bool {
 	out := map[int]bool{}
-	for _, r := range t.Rows {
+	for _, r := range t.AllRows() {
 		if id := r.SkinID(); id > 0 && aircraftOf(id) == aircraft {
 			out[slotOf(id)] = true
 		}
@@ -197,9 +224,10 @@ func (t *SkinTable) Insert(aircraft int, rows ...SkinRow) {
 }
 
 // SortBase is the first sort number of an aircraft's skins (sort numbers are aircraft*1000 + n).
+// An aircraft whose skins are all in a season table (the Su-30SM) gets its number from there.
 func (t *SkinTable) SortBase(aircraft int) int64 {
 	var best int64 = -1
-	for _, r := range t.Rows {
+	for _, r := range t.AllRows() {
 		if id := r.SkinID(); id > 0 && aircraftOf(id) == aircraft {
 			s := r.Obj.Int("SortNumber")
 			if b := s / 1000 * 1000; best < 0 || b < best {

@@ -241,12 +241,13 @@ func parentPath(p string) string {
 }
 
 // listPaths are the files the rows of a skin list use: materials and icons, and (ending in "/")
-// the folders of the materials, where their damage materials are too.
+// the folders of the materials, where their damage materials are too. The season skin tables'
+// rows count: their files are the game's.
 type listPaths map[string]bool
 
 func pathsInList(st *SkinTable) listPaths {
 	out := listPaths{}
-	for _, r := range st.Rows {
+	for _, r := range st.AllRows() {
 		if m := packagePathOf(r.Material()); strings.HasPrefix(m, "/Game/") {
 			out[m] = true
 			out[parentPath(m)+"/"] = true

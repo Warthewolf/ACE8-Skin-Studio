@@ -158,10 +158,15 @@ func cachedUsmap(path string) (*Schema, error) {
 }
 
 // loadBaseTables reads the game's skin list and unlock list from the base folder, fetching them
-// first if needed. With a mappings file set, the built-in layout is tried when it fails.
+// first if needed. With a mappings file set, the built-in layout is tried when it fails. The rows
+// of the game's season skin tables are in the skin list's Extra (see seasons.go).
 func loadBaseTables(j *Job, s Settings) (*SkinTable, *UnlockTable, error) {
 	if err := ensureBase(j, s, []string{skinTablePath, unlockTablePath}); err != nil {
 		return nil, nil, err
+	}
+	seasons, err := ensureSeasonTables(j, s)
+	if err != nil {
+		j.Log("The game's season skin tables could not be fetched (%v); skins added by seasons cannot be started from.", err)
 	}
 	dir := s.baseDir()
 	var lastErr error
@@ -176,6 +181,7 @@ func loadBaseTables(j *Job, s Settings) (*SkinTable, *UnlockTable, error) {
 			lastErr = err
 			continue
 		}
+		addSeasonRows(j, s, st, seasons)
 		return st, ut, nil
 	}
 	return nil, nil, lastErr

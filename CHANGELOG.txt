@@ -1,6 +1,32 @@
 ACE8 Skin Studio - what changed
 ===============================
 
+2.5.2
+-----
+For the Season 2 update of Ace Combat 8 (December 2026)
+- The game now keeps the skins added by a season in a list of their own
+  (DT_Skin_Season0002), next to its main skin list. Skin Studio reads it
+  too, so:
+  - The Su-30SM (PP0037_su30sm_L001), new in Season 2, can have new skin
+    slots. All its skins are in the season list, under aircraft 137, so
+    building one stopped with "is not in the game's skin list".
+  - New skins can be based on a Season 2 skin, such as the F-22A's 112 to
+    117. These have no textures of their own: choose the F-22A's skin 001
+    and type 112 in "Based on the game's skin number".
+  - The season's skins keep their numbers, and their files are never
+    written over by a new skin's.
+  - Another tool's skin list that carries a season skin is not taken for
+    a new skin.
+  The season list is fetched with the other game files, once per game
+  version. The shared skin list mod still changes the main skin list only,
+  as the game reads both.
+- Aircraft whose game name has more than one part after its number (the
+  Su-30SM's PP0037_su30sm_L001) are recognised. Before, they were "not an
+  aircraft this program knows how to add skins to".
+- The Season 2 update added the Su-30SM's unlock rules after the game's
+  others. New skins' unlock rules follow on after them; skins that already
+  had rules keep them (the room left for a game update's rules was used).
+
 2.5.1
 -----
 - The ADF-X02 can have new skin slots. The game's skin list keeps it under
